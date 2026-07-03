@@ -1,0 +1,13 @@
+#--- create
+ctrl + shift + p
+create -> platforms
+
+#--- add assets data (icons, images)
+
+#--- pub dev -> plugins
+google_fonts
+
+
+#--- run
+flutter run
+
