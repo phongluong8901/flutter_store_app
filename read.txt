@@ -6,7 +6,11 @@ create -> platforms
 
 #--- pub dev -> plugins
 google_fonts
-
+firebase_core
+cloud_firestore
+firebase_auth
+firebase_storage
+getX
 
 #--- run
 flutter run
