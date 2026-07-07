@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "700030374972",
+    "project_id": "store-app-31f62",
+    "storage_bucket": "store-app-31f62.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:700030374972:android:bff99f5a5e748ad351df39",
+        "android_client_info": {
+          "package_name": "com.phongpro.store_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCuVYR4QGQXJor7d6Ywij2ER3biZw9n5Vg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
