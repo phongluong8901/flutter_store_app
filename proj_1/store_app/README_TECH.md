@@ -490,3 +490,223 @@ String? (Nullable)
 Phải có giá trị ngay (hoặc mặc định là null).
 Phải kiểm tra null trước khi dùng (dùng !, ?., hoặc if).
 Lỗi biên dịch nếu quên xử lý null.
+
+# 24. clipBehavior: Clip.antiAlias
+
+rong Flutter, clipBehavior: Clip.antiAlias là một thuộc tính dùng để kiểm soát cách mà các nội dung con (child widget) bị cắt bỏ khi chúng vượt ra ngoài phạm vi hiển thị (bound) của widget cha.
+
+Để dễ hình dung, hãy tưởng tượng bạn có một chiếc khung ảnh hình tròn, nhưng bức ảnh bên trong lại là hình vuông. clipBehavior chính là lệnh ra lệnh cho khung ảnh: "Hãy cắt bỏ những phần thừa của bức ảnh không nằm trong hình tròn đó".
+
+Tại sao lại cần Clip.antiAlias?
+Clip.none (Mặc định): Widget con có thể vẽ tràn ra ngoài phạm vi của widget cha. Thường không đẹp và dễ gây lỗi giao diện.
+
+Clip.hardEdge: Cắt bỏ phần thừa rất nhanh nhưng đường biên sẽ bị "răng cưa", nhìn không mịn màng.
+
+Clip.antiAlias (Lựa chọn tốt nhất về thẩm mỹ): Cắt bỏ phần thừa và làm mượt đường biên (anti-aliasing). Điều này giúp các cạnh của widget (đặc biệt là các góc bo tròn hoặc hình tròn) trông mềm mại, chuyên nghiệp và không bị vỡ hạt.
+
+# 25. boxShadow: const [
+
+                  BoxShadow(
+                    color: Color(0x0f040828),
+                    spreadRadius: 0,
+                    offset: Offset(0, 18),
+                    blurRadius: 30,
+                  ),
+                ],
+
+Việc thêm từ khóa const vào danh sách boxShadow (và các trường hợp tương tự trong Flutter) có tác dụng tối ưu hóa hiệu năng bằng cách biến đối tượng đó thành một hằng số được khởi tạo tại thời điểm biên dịch (compile-time constant) thay vì tạo mới tại thời điểm chạy (run-time).
+
+Dưới đây là chi tiết tác dụng của nó:
+
+1. Giảm thiểu bộ nhớ và thời gian khởi tạo
+   Khi bạn không để const, mỗi khi widget cha được "rebuild" (vẽ lại), Flutter sẽ phải tạo ra một đối tượng BoxShadow mới trong bộ nhớ.
+
+Với const: Flutter chỉ khởi tạo đối tượng BoxShadow đó đúng một lần duy nhất khi ứng dụng bắt đầu hoặc khi file đó được biên dịch. Mọi lần vẽ lại sau đó, nó chỉ trỏ đến vùng nhớ của đối tượng đã có sẵn.
+
+2. Giảm khối lượng công việc cho bộ thu gom rác (Garbage Collector)
+   Trong các app phức tạp, nếu bạn có hàng trăm widget (ví dụ: trong một ListView dài) mà mỗi widget đều khởi tạo lại các đối tượng như BoxShadow, Color, BorderRadius... thì bộ thu gom rác của Dart sẽ phải làm việc rất vất vả để dọn dẹp các đối tượng cũ thừa thãi. const giúp ngăn chặn việc tạo rác không cần thiết này.
+
+3. Tối ưu hóa quá trình "Rebuild" của Flutter
+   Flutter rất thông minh: khi một widget cha yêu cầu con cái của nó vẽ lại, Flutter sẽ so sánh các thuộc tính của widget cũ và widget mới.
+
+Nếu thuộc tính đó được đánh dấu là const, Flutter biết chắc chắn là nó không bao giờ thay đổi.
+
+Vì thế, Flutter sẽ bỏ qua bước so sánh và không cần vẽ lại các thành phần con không cần thiết, giúp giữ cho khung hình (frame rate) luôn ổn định ở 60 hoặc 120 FPS.
+
+# 26. child: CachedNetworkImage(imageUrl: productData['productImage'])
+
+CachedNetworkImage là một widget cực kỳ quan trọng và phổ biến trong Flutter khi làm ứng dụng có sử dụng hình ảnh từ internet (như app thương mại điện tử bạn đang làm).
+
+Để hiểu tại sao nó lại được dùng thay vì widget Image.network mặc định, hãy xem phân tích sau:
+
+1. Tại sao không dùng Image.network?
+   Nếu bạn dùng Image.network của Flutter:
+
+Mỗi lần cuộn trang: Mỗi khi bạn cuộn lên hoặc xuống, Flutter sẽ tải lại tấm ảnh đó từ server. Điều này gây tốn dữ liệu (data) của người dùng và làm app bị giật lag.
+
+Không có bộ nhớ đệm (Cache): Nếu người dùng tắt app và mở lại, ảnh phải tải lại từ đầu.
+
+Trải nghiệm kém: Khi mạng chậm, ảnh sẽ trắng bóc cho đến khi tải xong.
+
+2. CachedNetworkImage làm gì?
+   Khi bạn sử dụng CachedNetworkImage(imageUrl: productData['productImage']):
+
+Tự động Cache: Lần đầu tiên ảnh được tải về, nó sẽ được lưu lại (cache) trong bộ nhớ của điện thoại. Lần thứ 2 người dùng mở app hoặc cuộn đến ảnh đó, nó lấy thẳng từ bộ nhớ máy ra hiển thị. App của bạn sẽ cực nhanh và tiết kiệm dữ liệu.
+
+Hỗ trợ Placeholder: Nó cho phép bạn hiển thị một icon hoặc ảnh tạm thời (loading) trong lúc chờ ảnh tải xong.
+
+Xử lý lỗi: Nếu link ảnh bị hỏng (đường dẫn lỗi), nó cho phép bạn hiển thị một ảnh "Error" thay thế, tránh trường hợp app bị hiện khoảng trắng trống trơn.
+
+# 27. flutter_riverpod: ^3.3.2
+
+flutter_riverpod: ^3.3.2 là một trong những thư viện quản lý trạng thái (state management) phổ biến và mạnh mẽ nhất trong cộng đồng Flutter hiện nay. Nó là phiên bản nâng cấp của thư viện provider, được tạo ra để giải quyết các hạn chế về an toàn dữ liệu và khả năng kiểm thử.
+
+Dưới đây là các tác dụng chính của Riverpod:
+
+1. Quản lý trạng thái (State Management)
+   Riverpod giúp bạn lưu trữ và chia sẻ dữ liệu giữa các màn hình (widget) khác nhau mà không cần truyền dữ liệu qua lại giữa các constructor (giảm tình trạng "prop drilling").
+
+Ví dụ: Bạn có thông tin người dùng ở màn hình Login, bạn muốn hiển thị nó ở trang Profile và Header trang chủ. Riverpod giúp việc này trở nên cực kỳ đơn giản.
+
+2. Sự an toàn tuyệt đối (Compile-time Safety)
+   Đây là ưu điểm lớn nhất so với provider. Với provider, nếu bạn cố gắng gọi một provider chưa được khai báo, app sẽ bị lỗi khi đang chạy (runtime error). Với Riverpod, các lỗi này được phát hiện ngay khi bạn đang viết code hoặc lúc biên dịch (compile-time), giúp ứng dụng ổn định hơn rất nhiều.
+
+3. Không phụ thuộc vào Widget Tree
+   provider cần đặt ProviderScope ở một nơi trong cây widget và nó phụ thuộc vào vị trí của Widget đó. Riverpod thì không; bạn có thể truy cập các "Provider" của Riverpod từ bất kỳ đâu, kể cả bên ngoài widget. Điều này giúp code của bạn sạch hơn và tách biệt hoàn toàn logic ra khỏi giao diện.
+
+4. Khả năng kiểm thử (Testability)
+   Riverpod được thiết kế để dễ dàng kiểm thử. Vì các Provider của nó độc lập, bạn có thể dễ dàng giả lập (mock) dữ liệu để kiểm tra logic của ứng dụng mà không cần phải dựng lên cả một cây widget phức tạp.
+
+# 28. class ProductDetailScreen extends ConsumerStatefulWidget {
+
+Trong thế giới của Riverpod, ConsumerStatefulWidget là phiên bản đặc biệt của StatefulWidget được thiết kế để "giao tiếp" với các Provider.
+
+Để hiểu đơn giản: Nếu bạn muốn màn hình của mình theo dõi (listen) hoặc tương tác (read) với dữ liệu từ Riverpod, bạn phải dùng nó thay cho StatefulWidget truyền thống.
+
+Tại sao lại là ConsumerStatefulWidget?
+Truy cập vào ref: Trong một StatefulWidget bình thường, bạn không thể gọi trực tiếp các dữ liệu từ Riverpod. Với ConsumerStatefulWidget, bạn có đối tượng ref ngay bên trong hàm build của lớp ConsumerState. Đối tượng này đóng vai trò như một "cái cổng" giúp bạn lấy dữ liệu hoặc lắng nghe thay đổi từ các Provider.
+
+Khả năng tự động cập nhật: Khi dữ liệu trong Provider thay đổi, widget của bạn sẽ tự động vẽ lại (rebuild) để hiển thị dữ liệu mới nhất. Đây là điểm mạnh nhất giúp app của bạn luôn phản ánh đúng trạng thái thực tế.
+
+# 29.
+
+ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                margin: EdgeInsets.all(15),
+                behavior: SnackBarBehavior.floating,
+                content: Text(widget.productData['productname']),
+              ),
+            );
+
+Dưới đây là giải thích chi tiết từng dòng:
+
+ScaffoldMessenger.of(context).showSnackBar(...):
+
+ScaffoldMessenger là "người quản lý" các thành phần thông báo của Scaffold.
+
+.of(context) dùng để tìm widget ScaffoldMessenger gần nhất trong cây widget.
+
+.showSnackBar(...) là lệnh yêu cầu hiển thị một thanh thông báo lên màn hình.
+
+SnackBar(...):
+
+Đây là widget tạo ra thanh thông báo đó.
+
+margin: EdgeInsets.all(15):
+
+Khoảng cách xung quanh thanh SnackBar so với các cạnh của màn hình. Nó tạo ra một khoảng trống (lề) để thanh thông báo không bị dính sát vào mép dưới hoặc mép bên của điện thoại.
+
+behavior: SnackBarBehavior.floating:
+
+Đây là thiết lập quan trọng nhất. Nếu không có dòng này, SnackBar sẽ mặc định "dính" chặt vào đáy màn hình.
+
+floating giúp thanh thông báo "nổi" lên trên (có khoảng cách với đáy) và cho phép bạn áp dụng margin (lề) như ở dòng trên.
+
+content: Text(widget.productData['productname']):
+
+Đây là nội dung văn bản hiển thị bên trong thanh SnackBar.
+
+Nó lấy dữ liệu productname từ biến productData mà bạn đã truyền vào widget.
+
+# 30.
+
+final cartData = ref.watch(cartProvider);
+final totalAmount = ref.watch(cartProvider.notifier).calculateTotalAmount();
+
+Trong Riverpod, ref.watch và ref.read là hai cách phổ biến nhất để tương tác với các Provider. Sự khác biệt cốt lõi nằm ở việc có lắng nghe sự thay đổi hay không.
+
+Hãy tưởng tượng Provider là một "bảng tin".
+
+1. ref.watch(provider) - "Lắng nghe bảng tin"
+   Khi bạn dùng ref.watch, bạn đang nói với Flutter: "Hãy luôn theo dõi bảng tin này. Bất cứ khi nào nội dung trên bảng tin thay đổi, hãy tự động vẽ lại widget của tôi ngay lập tức."
+
+Tác dụng: Widget của bạn sẽ phản ứng tức thì với dữ liệu mới.
+
+Khi nào dùng: Dùng trong hàm build của Widget để hiển thị dữ liệu lên giao diện.
+
+Ví dụ của bạn: final cartData = ref.watch(cartProvider);
+
+Nếu người dùng thêm hàng vào giỏ, cartData sẽ cập nhật và màn hình sẽ tự động hiển thị số lượng sản phẩm mới mà bạn không cần làm gì thêm.
+
+2. ref.read(provider) - "Đọc bảng tin một lần"
+   Khi bạn dùng ref.read, bạn đang nói: "Cho tôi biết bảng tin đang ghi gì ngay lúc này, tôi chỉ cần biết thôi, không cần cập nhật khi có tin mới."
+
+Tác dụng: Lấy dữ liệu một lần duy nhất tại thời điểm gọi lệnh. Nó không gây ra việc vẽ lại widget (rebuild).
+
+Khi nào dùng: Dùng trong các hàm xử lý sự kiện (như khi người dùng bấm nút), hoặc trong các phương thức (method) của class.
+
+# 31. alignment: Alignment(0, -0.51),
+
+alignment: Alignment(0, -0.51) là cách bạn xác định vị trí của một widget con nằm bên trong một widget cha (thường là Container, Stack, hoặc Align).
+
+Trong Flutter, hệ tọa độ của Alignment không giống như hệ tọa độ pixel thông thường (x, y) mà nó sử dụng hệ tọa độ tỉ lệ (relative):
+
+Tâm màn hình (chính giữa): Có tọa độ là (0, 0).
+
+Giá trị X (ngang):
+
+-1.0: Cạnh trái.
+
+0.0: Chính giữa theo chiều ngang.
+
+1.0: Cạnh phải.
+
+Giá trị Y (dọc):
+
+-1.0: Cạnh trên cùng.
+
+0.0: Chính giữa theo chiều dọc.
+
+1.0: Cạnh dưới cùng.
+
+Giải thích con số cụ thể của bạn: Alignment(0, -0.51)
+0 (X = 0): Widget con được căn giữa tuyệt đối theo chiều ngang (trái - phải).
+
+-0.51 (Y = -0.51): Widget con nằm ở phía trên đường kẻ giữa màn hình một chút.
+
+Vì -1 là đỉnh trên cùng và 0 là chính giữa, nên -0.51 nằm ở khoảng giữa của nửa trên màn hình.
+
+# 32.Flexible
+
+Trong Flutter, Flexible là một widget dùng để kiểm soát cách mà các widget con (thường là Row, Column, hoặc Flex) tự điều chỉnh kích thước khi nằm trong một không gian hạn chế.
+
+Nói đơn giản: Nếu bạn có một hàng ngang (Row) và các thành phần bên trong quá dài, Flexible giúp bạn ra lệnh cho chúng: "Hãy co lại hoặc giãn ra để vừa với không gian còn trống".
+
+Sự khác biệt giữa Flexible và Expanded
+Đây là điểm dễ nhầm lẫn nhất, bạn hãy ghi nhớ quy tắc này:
+
+Flexible (Linh hoạt): Widget con có thể co lại nếu không gian quá chật, nhưng nếu còn dư chỗ, nó không nhất thiết phải giãn ra hết cỡ.
+
+Expanded (Mở rộng): Là một trường hợp đặc biệt của Flexible với thuộc tính fit: FlexFit.tight. Nó ép buộc widget con phải giãn ra chiếm toàn bộ không gian còn trống.
+
+Các thuộc tính quan trọng
+flex (Số tỉ lệ): Giống như trong CSS Flexbox. Ví dụ: Nếu bạn có 2 widget cùng dùng Flexible, widget có flex: 2 sẽ chiếm không gian gấp đôi widget có flex: 1.
+
+fit (Cách chiếm chỗ):
+
+FlexFit.loose (Mặc định của Flexible): Widget con có thể nhỏ hơn không gian còn trống (nó chỉ lấy đúng kích thước nó cần).
+
+FlexFit.tight (Cách Expanded hoạt động): Widget con phải chiếm hết không gian còn trống.
+
+Khi nào nên dùng Flexible?
+Hãy dùng Flexible khi bạn muốn tránh lỗi "RenderFlex overflowed" (lỗi tràn màn hình với vạch vàng đen) mà không muốn ép widget con phải giãn ra thô kệch.

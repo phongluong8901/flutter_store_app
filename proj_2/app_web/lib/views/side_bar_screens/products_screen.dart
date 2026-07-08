@@ -110,17 +110,31 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   // 2. Hàm chính để upload toàn bộ dữ liệu
   Future<void> uploadData() async {
+    // 1. Validate form cơ bản
     if (!_formKey.currentState!.validate()) return;
+
+    // 2. Validate dữ liệu phụ thuộc
     if (_images.isEmpty) {
-      print("Vui lòng chọn ít nhất một ảnh");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Vui lòng chọn ít nhất một ảnh")),
+      );
+      return;
+    }
+    if (selectedCategory == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Vui lòng chọn danh mục")));
       return;
     }
 
-    // Hiển thị loading (bạn nên dùng showDialog)
-    List<String> imageUrls = [];
+    setState(() {
+      _isLoading = true;
+    });
 
     try {
-      // Duyệt qua danh sách ảnh và upload từng cái
+      List<String> imageUrls = [];
+
+      // Duyệt qua danh sách ảnh và upload
       for (int i = 0; i < _images.length; i++) {
         String? url = await uploadImageToCloudinary(
           _images[i],
@@ -131,8 +145,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
         }
       }
 
-      // Sau khi có đầy đủ link ảnh
-      if (imageUrls.length == _images.length) {
+      // Kiểm tra xem có lấy được đủ link ảnh không
+      if (imageUrls.isNotEmpty && imageUrls.length == _images.length) {
         final productId = const Uuid().v4();
         await FirebaseFirestore.instance
             .collection('products')
@@ -146,13 +160,32 @@ class _ProductsScreenState extends State<ProductsScreen> {
               'description': description,
               'discount': discount,
               'quantity': quantity,
-              'productImage': imageUrls, // Lưu mảng các URL
+              'productImage': imageUrls,
               'createdAt': FieldValue.serverTimestamp(),
             });
-        print("Upload sản phẩm thành công!");
+
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Upload thành công!')));
+          clearFields();
+        }
+      } else {
+        throw Exception("Không thể upload một hoặc nhiều ảnh.");
       }
     } catch (e) {
-      debugPrint("Lỗi tổng quát: $e");
+      debugPrint("Lỗi upload: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Lỗi: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -189,7 +222,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   Flexible(
                     child: TextFormField(
                       onChanged: (value) {
-                        productPrice = double.parse(value);
+                        productPrice = double.tryParse(value) ?? 0.0;
                       },
                       validator: (value) {
                         if (value!.isEmpty) {
@@ -208,7 +241,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
               const SizedBox(height: 20),
               TextFormField(
                 onChanged: (value) {
-                  quantity = double.parse(value);
+                  quantity = double.tryParse(value) ?? 0.0;
                 },
                 validator: (value) {
                   if (value!.isEmpty) {
@@ -223,7 +256,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
               const SizedBox(height: 20),
               TextFormField(
                 onChanged: (value) {
-                  discount = double.parse(value);
+                  quantity = double.tryParse(value) ?? 0.0;
                 },
                 validator: (value) {
                   if (value!.isEmpty) {
