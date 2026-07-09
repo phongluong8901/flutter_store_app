@@ -97,11 +97,40 @@ class ProductItemWidget extends ConsumerWidget {
               ),
             ),
             Positioned(
-              left: 23,
+              left: 8,
               top: 155,
-              child: Text(
-                "4.5",
-                style: latoStyle(color: const Color(0xFF788E9D), fontSize: 12),
+              child: Builder(
+                builder: (context) {
+                  // 1. CHUYỂN ĐỔI ĐÚNG CÁCH:
+                  // Kiểm tra nếu là DocumentSnapshot thì gọi .data(), nếu đã là Map thì dùng luôn
+                  final data = (productData is Map)
+                      ? (productData as Map<String, dynamic>)
+                      : (productData.data() as Map<String, dynamic>);
+
+                  // 2. Kiểm tra key và lấy giá trị an toàn
+                  final rawRating = data.containsKey('ratingAverage')
+                      ? data['ratingAverage']
+                      : 0.0;
+                  final ratingValue = (rawRating ?? 0.0).toDouble();
+
+                  // 3. Nếu không có đánh giá thì ẩn
+                  if (ratingValue <= 0) return const SizedBox.shrink();
+
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.star, color: Colors.amber, size: 12),
+                      const SizedBox(width: 4),
+                      Text(
+                        ratingValue.toStringAsFixed(1),
+                        style: latoStyle(
+                          color: const Color(0xFF788E9D),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
             Positioned(

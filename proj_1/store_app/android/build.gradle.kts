@@ -5,6 +5,13 @@ allprojects {
     }
 }
 
+plugins {
+    // Add this line
+    id("com.google.gms.google-services") version "4.4.2" apply false
+    
+    // ... your other plugins like kotlin, flutter, etc.
+}
+
 val newBuildDir: Directory =
     rootProject.layout.buildDirectory
         .dir("../../build")

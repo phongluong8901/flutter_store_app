@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:store_app/provider/cart_provider.dart';
 import 'package:store_app/provider/favorite_provider.dart';
+import 'package:store_app/views/screens/nav_screens/cart_screen.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
   final dynamic productData;
@@ -21,6 +22,18 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
     // 2. Dùng ref.read chỉ cho notifier (để gọi hàm)
     final _favoriteProvider = ref.read(favoriteProvider.notifier);
+
+    // 1. Chuyển đổi dữ liệu sang Map an toàn
+    final Map<String, dynamic> data = (widget.productData is Map)
+        ? widget.productData as Map<String, dynamic>
+        : (widget.productData.data() as Map<String, dynamic>);
+
+    // Lấy giá trị an toàn, nếu không có field thì trả về 0 hoặc 0.0
+    final double rating =
+        (data.containsKey('ratingAverage') ? data['ratingAverage'] : 0.0)
+            .toDouble();
+    final int count =
+        (data.containsKey('ratingCount') ? data['ratingCount'] : 0).toInt();
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -35,48 +48,67 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                 fontSize: 18,
               ),
             ),
-            IconButton(
-              onPressed: () {
-                final id = widget.productData['productId'];
-                final productName = widget.productData['productName'];
-                final isFavorite = favoriteItems.containsKey(id);
-
-                if (isFavorite) {
-                  _favoriteProvider.removeItem(id);
-                } else {
-                  _favoriteProvider.addProductToFavorite(
-                    productName: productName,
-                    productId: id,
-                    imageUrl: widget.productData['productImage'],
-                    productPrice: widget.productData['productPrice'],
-                  );
-                }
-
-                // Cập nhật thông báo cho phù hợp với hành động
-                ScaffoldMessenger.of(
-                  context,
-                ).hideCurrentSnackBar(); // Đóng snackbar cũ nếu có
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    margin: const EdgeInsets.all(15),
-                    behavior: SnackBarBehavior.floating,
-                    duration: const Duration(
-                      seconds: 1,
-                    ), // Giảm thời gian hiện để tránh làm phiền
-                    content: Text(
-                      isFavorite
-                          ? '$productName add to Favorite'
-                          : '$productName remove from Favorite',
-                    ),
+            Row(
+              children: [
+                // --- Nút Cart (Mới) ---
+                IconButton(
+                  onPressed: () {
+                    // Chuyển hướng tới trang Giỏ hàng của bạn (ví dụ: CartScreen)
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => CartScreen()),
+                    );
+                  },
+                  icon: const Icon(
+                    Icons.shopping_cart_outlined,
+                    color: Colors.black,
                   ),
-                );
-              },
-              icon:
-                  _favoriteProvider.getFavoriteItem.containsKey(
-                    widget.productData['productId'],
-                  )
-                  ? Icon(Icons.favorite, color: Colors.red)
-                  : Icon(Icons.favorite_border, color: Colors.red),
+                ),
+                const SizedBox(width: 10),
+                IconButton(
+                  onPressed: () {
+                    final id = widget.productData['productId'];
+                    final productName = widget.productData['productName'];
+                    final isFavorite = favoriteItems.containsKey(id);
+
+                    if (isFavorite) {
+                      _favoriteProvider.removeItem(id);
+                    } else {
+                      _favoriteProvider.addProductToFavorite(
+                        productName: productName,
+                        productId: id,
+                        imageUrl: widget.productData['productImage'],
+                        productPrice: widget.productData['productPrice'],
+                      );
+                    }
+
+                    // Cập nhật thông báo cho phù hợp với hành động
+                    ScaffoldMessenger.of(
+                      context,
+                    ).hideCurrentSnackBar(); // Đóng snackbar cũ nếu có
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        margin: const EdgeInsets.all(15),
+                        behavior: SnackBarBehavior.floating,
+                        duration: const Duration(
+                          seconds: 1,
+                        ), // Giảm thời gian hiện để tránh làm phiền
+                        content: Text(
+                          isFavorite
+                              ? '$productName add to Favorite'
+                              : '$productName remove from Favorite',
+                        ),
+                      ),
+                    );
+                  },
+                  icon:
+                      _favoriteProvider.getFavoriteItem.containsKey(
+                        widget.productData['productId'],
+                      )
+                      ? Icon(Icons.favorite, color: Colors.red)
+                      : Icon(Icons.favorite_border, color: Colors.red),
+                ),
+              ],
             ),
           ],
         ),
@@ -161,6 +193,32 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       letterSpacing: 1,
                       color: const Color(0xFF3C55EF),
                     ),
+                  ),
+                ],
+              ),
+            ),
+            // Thay thế đoạn hiển thị Rating cũ bằng đoạn này:
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8.0,
+                vertical: 4.0,
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.star, color: Colors.amber, size: 20),
+                  const SizedBox(width: 4),
+                  Text(
+                    rating.toStringAsFixed(1),
+                    style: GoogleFonts.lato(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.grey[700],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    "($count reviews)",
+                    style: GoogleFonts.lato(fontSize: 14, color: Colors.grey),
                   ),
                 ],
               ),

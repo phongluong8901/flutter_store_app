@@ -710,3 +710,60 @@ FlexFit.tight (Cách Expanded hoạt động): Widget con phải chiếm hết k
 
 Khi nào nên dùng Flexible?
 Hãy dùng Flexible khi bạn muốn tránh lỗi "RenderFlex overflowed" (lỗi tràn màn hình với vạch vàng đen) mà không muốn ép widget con phải giãn ra thô kệch.
+
+# 33. \_
+
+ong ngôn ngữ lập trình Dart (ngôn ngữ sử dụng trong Flutter), việc đặt dấu gạch dưới \_ ở đầu tên biến (ví dụ: \_firestore, \_ordersStream) đóng vai trò cực kỳ quan trọng trong việc quản lý phạm vi truy cập (access modifier).
+
+Dưới đây là các tác dụng chính của nó:
+
+1. Tạo biến "Riêng tư" (Private)
+   Trong Dart, không có từ khóa private như trong Java hay C#. Thay vào đó, dấu \_ được dùng để khai báo rằng biến hoặc phương thức đó là private trong phạm vi file (library-private).
+
+Ý nghĩa: Biến \_firestore chỉ có thể được truy cập và sử dụng bên trong chính file chứa class OrderScreen.
+
+Kết quả: Nếu bạn cố gắng truy cập orderScreen.\_firestore từ một file khác, trình biên dịch sẽ báo lỗi. Điều này giúp đóng gói dữ liệu (encapsulation), ngăn chặn các thành phần bên ngoài can thiệp làm thay đổi trạng thái của biến mà bạn không mong muốn.
+
+# 34. tao table tren cloud firestore
+
+Để tạo cấu trúc dữ liệu, bạn không cần dùng lệnh "CREATE TABLE". Thay vào đó, bạn chỉ cần thực hiện thao tác ghi dữ liệu (Write) vào một đường dẫn (Collection/Document) cụ thể, và Firestore sẽ tự động tạo "Table" (thực chất là Collection) cho bạn.
+
+Dưới đây là các cách thực hiện trong Flutter:
+
+1. Cách tạo Collection và thêm Document (Tương đương "INSERT INTO Table")
+   Khi bạn sử dụng hàm .add() hoặc .set(), nếu Collection chưa tồn tại, Firestore sẽ tự động tạo nó cho bạn.
+
+Dart
+
+// Tạo một instance của FirebaseFirestore
+final FirebaseFirestore \_firestore = FirebaseFirestore.instance;
+
+// Cách 1: Sử dụng .add() - Firestore sẽ tự sinh ID ngẫu nhiên cho document
+void addOrder() {
+\_firestore.collection('orders').add({
+'order_id': 'ORD123',
+'customer_name': 'Nguyen Van A',
+'total': 150000,
+'created_at': DateTime.now(),
+}).then((value) => print("Đã tạo Collection 'orders' và thêm document!"));
+}
+
+// Cách 2: Sử dụng .set() - Bạn tự chỉ định ID cho document
+void createSpecificOrder() {
+\_firestore.collection('orders').doc('my_custom_id').set({
+'order_id': 'ORD124',
+'status': 'pending',
+});
+}
+
+# 35. hot Reload
+
+Lỗi này xảy ra vì cơ chế Hot Reload của Flutter không cho phép thay đổi cấu trúc của một class (từ const sang không const hoặc ngược lại) khi ứng dụng đang chạy.
+
+Tại sao lỗi này xảy ra?
+Bạn đã định nghĩa một class là const (thường là một Widget với constructor const), sau đó bạn thêm vào class đó một biến không phải là final (ví dụ: một biến có thể thay đổi giá trị), làm cho class đó không còn "bất biến" (const) được nữa. Khi bạn nhấn Hot Reload, Flutter không thể cập nhật cấu trúc bộ nhớ của lớp đó ngay lập tức.
+
+Cách khắc phục
+
+1. Cách nhanh nhất (Nếu bạn đang làm việc):
+   Nhấn Hot Restart (biểu tượng hình tròn có mũi tên màu xanh lá cây hoặc nhấn Ctrl + Shift + F5 trong VS Code/Android Studio). Hot Restart sẽ tải lại toàn bộ app từ đầu và giải quyết vấn đề cấu trúc này.

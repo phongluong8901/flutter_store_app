@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:store_app/provider/cart_provider.dart';
+import 'package:store_app/views/screens/nav_screens/widgets/inner_screens/shipping_address_screen.dart';
 import 'package:uuid/uuid.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
@@ -18,7 +19,34 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   bool _isLoading = false;
-  String _selectedPaymentMethod = 'cashOnDelivery';
+  String _selectedPaymentMethod = 'stripe';
+
+  String state = '';
+  String city = '';
+  String locality = '';
+
+  @override
+  void initState() {
+    getUserData();
+    super.initState();
+  }
+
+  void getUserData() {
+    Stream<DocumentSnapshot> userDataStream = _firestore
+        .collection('buyers')
+        .doc(_auth.currentUser!.uid)
+        .snapshots();
+
+    userDataStream.listen((DocumentSnapshot userData) {
+      if (userData.exists) {
+        setState(() {
+          state = userData.get('state');
+          city = userData.get('city');
+          locality = userData.get('locality');
+        });
+      }
+    });
+  }
 
   Future<void> _placeOrder() async {
     setState(() => _isLoading = true);
@@ -61,9 +89,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ref.read(cartProvider.notifier).clearCart();
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Đặt hàng thành công!')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Order placed successfully!')),
+        );
         Navigator.pop(context);
       }
     } catch (e) {
@@ -71,7 +99,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Lỗi: $e')));
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
   }
@@ -82,7 +110,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Thanh toán', style: TextStyle(color: Colors.black)),
+        title: const Text('Checkout', style: TextStyle(color: Colors.black)),
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
@@ -92,9 +120,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- UI Địa chỉ custom đẹp ---
             const Text(
-              'Địa chỉ giao hàng',
+              'Shipping Address',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
@@ -113,49 +140,63 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   ),
                 ],
               ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1532E7).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) {
+                        return const ShippingAddressScreen();
+                      },
                     ),
-                    child: const Icon(
-                      Icons.location_on_rounded,
-                      color: Color(0xFF1532E7),
-                      size: 24,
+                  );
+                },
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1532E7).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.location_on_rounded,
+                        color: Color(0xFF1532E7),
+                        size: 24,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Giao đến',
-                          style: TextStyle(color: Colors.grey, fontSize: 12),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Chọn địa chỉ nhận hàng',
-                          style: GoogleFonts.lato(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Deliver to',
+                            style: TextStyle(color: Colors.grey, fontSize: 12),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            'Select delivery address',
+                            style: GoogleFonts.lato(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const Icon(Icons.edit_outlined, color: Colors.grey, size: 20),
-                ],
+                    const Icon(
+                      Icons.edit_outlined,
+                      color: Colors.grey,
+                      size: 20,
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 24),
-
-            // --- Phần sản phẩm ---
             const Text(
-              'Sản phẩm của bạn',
+              'Your Products',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
@@ -198,10 +239,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               },
             ),
             const SizedBox(height: 24),
-
-            // --- Phương thức thanh toán ---
             const Text(
-              'Phương thức thanh toán',
+              'Payment Method',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
@@ -212,14 +251,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               child: Column(
                 children: [
                   RadioListTile(
-                    title: const Text('Thẻ tín dụng (Stripe)'),
+                    title: const Text('Credit Card (Stripe)'),
                     value: 'stripe',
                     groupValue: _selectedPaymentMethod,
                     onChanged: (v) =>
                         setState(() => _selectedPaymentMethod = v!),
                   ),
                   RadioListTile(
-                    title: const Text('Thanh toán khi nhận hàng'),
+                    title: const Text('Cash on Delivery'),
                     value: 'cashOnDelivery',
                     groupValue: _selectedPaymentMethod,
                     onChanged: (v) =>
@@ -231,29 +270,45 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF1532E7),
-            minimumSize: const Size(double.infinity, 55),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          onPressed: _isLoading ? null : _placeOrder,
-          child: _isLoading
-              ? const CircularProgressIndicator(color: Colors.white)
-              : const Text(
-                  'Đặt hàng ngay',
-                  style: TextStyle(
-                    fontSize: 18,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+      bottomNavigationBar: state == ""
+          ? Center(
+              child: TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) {
+                        return const ShippingAddressScreen();
+                      },
+                    ),
+                  );
+                },
+                child: Text('Add Address'),
+              ),
+            )
+          : Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1532E7),
+                  minimumSize: const Size(double.infinity, 55),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-        ),
-      ),
+                onPressed: _isLoading ? null : _placeOrder,
+                child: _isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text(
+                        'Place Order',
+                        style: TextStyle(
+                          fontSize: 18,
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+              ),
+            ),
     );
   }
 }
